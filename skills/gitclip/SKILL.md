@@ -143,6 +143,22 @@ How to apply:
 
 **Only exception:** a repository whose stated purpose is to *distribute* AI tooling (a skill, plugin, or prompt library), and only when the user explicitly says so. Even then, never add instruction files that steer agents working *on that repository* (no `CLAUDE.md`/`AGENTS.md` for the repo itself).
 
+## Rule 6b — Never commit OS, editor, or build junk
+
+System-generated and tool-local files are **never** committed or pushed. They are noise, differ per machine, and sometimes leak local paths or usernames:
+
+- OS metadata: `.DS_Store`, `.AppleDouble`, `._*`, `.Spotlight-V100`, `.Trashes`, `Thumbs.db`, `ehthumbs.db`, `desktop.ini`, `$RECYCLE.BIN/`
+- editor/IDE local state: `.idea/`, `.vscode/` (except a project's own shared config the user asked to keep), `*.swp`, `*.swo`, `*~`, `.project`, `.settings/`
+- build/dependency output and logs the project does not track: `node_modules/`, `dist/`, `build/`, `*.log`, `.cache/`, `__pycache__/`, `*.pyc`, coverage dirs
+- local env/secrets: `.env`, `.env.*` (except `.env.example`)
+
+How to apply:
+
+- After any `git add`, run `git diff --cached --name-only` and unstage junk with `git restore --staged <file>`. Watch especially after `git add -A` / `git add .`.
+- Add these patterns to the repository's shared `.gitignore` (unlike Rule 6 AI files, which go in `.git/info/exclude`). A missing `.gitignore` for a junk-prone stack is itself worth an `add:` commit.
+- If such a file is **already tracked** (e.g. from an earlier initial commit), remove it with `git rm --cached <file>` in a `del:` commit, then rely on `.gitignore` to keep it out. It stays in history on already-pushed branches until that `del:` is merged — say so.
+- Binary junk that is large (caches, build output) must not be mirrored under Rule 7 either.
+
 ## Rule 7 — Mirror every project artifact to git
 
 Everything produced while working on a project also lives in the project's repository. Nothing may exist only in the AI tool's cloud (published artifacts, chat attachments, session sandboxes).
@@ -203,6 +219,7 @@ git tag -f / git push --delete origin vX.Y.Z / force-push of a tag
 4. Nothing pushed directly to the default branch; features/key changes left as open PRs.
 5. No GitHub Actions workflows created, edited, or triggered without explicit request.
 6. No AI agent files staged, committed, or pushed.
+6b. No OS/editor/build junk staged or committed (`.DS_Store`, `Thumbs.db`, `.idea/`, `node_modules/`, logs, `.env`…); junk patterns are in `.gitignore`.
 7. Every artifact produced in this work is committed to the repo.
 8. No personal data or conversation content in any commit message, branch name, PR title or body.
 9. Tags are `vMAJOR.MINOR.PATCH`, annotated, on commits already in the default branch; no pushed tag moved or deleted.
